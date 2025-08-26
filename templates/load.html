@@ -1,0 +1,84 @@
+<!-- templates/load.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Load a Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Teko:wght@600&family=Inter&display=swap" rel="stylesheet">
+    <style>
+        body { background-color: #111827; font-family: 'Inter', sans-serif; }
+        .font-teko { font-family: 'Teko', sans-serif; }
+        #file-label { cursor: pointer; }
+        #start-game-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    </style>
+</head>
+<body class="text-white p-8">
+    <div class="max-w-2xl mx-auto text-center">
+        <h1 class="font-teko text-7xl text-sky-300">LOAD A QUIZ</h1>
+        <div class="mt-8 bg-gray-800 border-2 border-gray-600 rounded-lg p-8 space-y-6">
+            
+            <div class="grid grid-cols-2 gap-4">
+                <input type="text" id="team1-name" class="w-full p-2 bg-gray-700 border border-gray-500 text-xl rounded-lg text-center" placeholder="Team 1 Name">
+                <input type="text" id="team2-name" class="w-full p-2 bg-gray-700 border border-gray-500 text-xl rounded-lg text-center" placeholder="Team 2 Name">
+            </div>
+
+            <label id="file-label" for="quiz-file-input" class="block w-full font-teko text-4xl bg-gray-600 hover:bg-gray-500 p-4 rounded-lg tracking-wider transition-colors">
+                SELECT QUIZ FILE (.json)
+            </label>
+            <input type="file" id="quiz-file-input" class="hidden" accept=".json">
+            <p id="file-name" class="text-xl h-6 text-gray-400"></p>
+            <button id="start-game-btn" disabled class="w-full font-teko text-5xl bg-indigo-600 hover:bg-indigo-500 p-4 rounded-lg tracking-wider transition-transform transform hover:scale-105">
+                START GAME
+            </button>
+        </div>
+         <a href="/" class="inline-block mt-8 font-teko text-3xl text-gray-400 hover:text-white">&larr; BACK TO HOME</a>
+    </div>
+    <script>
+        const fileInput = document.getElementById('quiz-file-input');
+        const startGameBtn = document.getElementById('start-game-btn');
+        const fileNameEl = document.getElementById('file-name');
+        const team1NameInput = document.getElementById('team1-name');
+        const team2NameInput = document.getElementById('team2-name');
+
+        let isFileReady = false;
+
+        fileInput.addEventListener('change', function(event) {
+            const file = event.target.files[0];
+            if (file && file.type === "application/json") {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const quizData = JSON.parse(e.target.result);
+                        localStorage.setItem('quizData', JSON.stringify(quizData));
+                        localStorage.setItem('quizTitle', file.name.replace('.json', ''));
+                        isFileReady = true;
+                        startGameBtn.disabled = false;
+                        fileNameEl.textContent = `Loaded: ${file.name}`;
+                    } catch (error) {
+                        fileNameEl.textContent = "Error: Invalid JSON file.";
+                        isFileReady = false;
+                        startGameBtn.disabled = true;
+                    }
+                };
+                reader.readAsText(file);
+            } else {
+                fileNameEl.textContent = "Please select a valid .json file.";
+                isFileReady = false;
+                startGameBtn.disabled = true;
+            }
+        });
+
+        startGameBtn.addEventListener('click', function() {
+            if (!this.disabled) {
+                const team1Name = team1NameInput.value.trim() || 'TEAM BLUE';
+                const team2Name = team2NameInput.value.trim() || 'TEAM RED';
+                localStorage.setItem('team1Name', team1Name);
+                localStorage.setItem('team2Name', team2Name);
+                window.location.href = '/game';
+            }
+        });
+    </script>
+</body>
+</html>

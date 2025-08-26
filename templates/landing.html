@@ -1,0 +1,29 @@
+<!-- templates/landing.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Combat - Home</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Teko:wght@600&display=swap" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(100deg, #1e3a8a 0%, #111827 50%, #7f1d1d 100%); }
+        .font-teko { font-family: 'Teko', sans-serif; }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen text-white p-4">
+    <h1 class="font-teko text-8xl md:text-9xl tracking-wider text-sky-300 text-center" style="text-shadow: 0 0 8px rgba(56, 189, 248, 0.8);">QUIZ COMBAT</h1>
+    <div class="flex flex-col sm:flex-row flex-wrap justify-center items-center gap-4 md:gap-8 mt-12">
+        <a href="/create" class="font-teko text-4xl md:text-5xl bg-indigo-600 hover:bg-indigo-500 px-12 md:px-16 py-4 rounded-lg tracking-wider transition-transform transform hover:scale-105">
+            CREATE QUIZ
+        </a>
+        <a href="/load" class="font-teko text-4xl md:text-5xl bg-gray-600 hover:bg-gray-500 px-12 md:px-16 py-4 rounded-lg tracking-wider transition-transform transform hover:scale-105">
+            LOAD QUIZ
+        </a>
+        <a href="/gm_view" class="font-teko text-4xl md:text-5xl bg-yellow-600 hover:bg-yellow-500 px-12 md:px-16 py-4 rounded-lg tracking-wider transition-transform transform hover:scale-105 mt-4 sm:mt-0">
+            GM VIEW
+        </a>
+    </div>
+</body>
+</html>

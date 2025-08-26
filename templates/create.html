@@ -1,0 +1,211 @@
+<!-- templates/create.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create a New Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Teko:wght@600&family=Inter&display=swap" rel="stylesheet">
+    <style>
+        body { background-color: #111827; font-family: 'Inter', sans-serif; }
+        .font-teko { font-family: 'Teko', sans-serif; }
+        input, button { border-radius: 0.5rem; }
+        .points-total.invalid { color: #ef4444; } /* Red for invalid total */
+        .points-total.valid { color: #22c55e; } /* Green for valid total */
+    </style>
+</head>
+<body class="text-white p-8">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="font-teko text-7xl text-center text-sky-300">QUIZ CREATOR</h1>
+        <form id="quiz-form">
+            <div class="mb-8">
+                <label for="quiz_title" class="text-2xl font-bold">Quiz Title</label>
+                <input type="text" id="quiz_title" name="quiz_title" required class="w-full p-2 mt-2 bg-gray-700 border border-gray-500 text-xl" placeholder="e.g., Video Game Trivia Night">
+            </div>
+
+            <div id="boards-container">
+                <!-- Boards will be added here dynamically -->
+            </div>
+            
+            <div id="error-message" class="text-red-500 font-bold text-center h-6 my-4"></div>
+
+            <div class="flex justify-between items-center mt-8">
+                <button type="button" id="add-board-btn" class="font-teko text-3xl bg-blue-600 hover:bg-blue-500 px-8 py-2">ADD QUESTION BOARD</button>
+                <button type="button" id="download-quiz-btn" class="font-teko text-4xl bg-green-600 hover:bg-green-500 px-12 py-2">DOWNLOAD QUIZ</button>
+            </div>
+        </form>
+         <a href="/" class="inline-block mt-8 font-teko text-3xl text-gray-400 hover:text-white">&larr; BACK TO HOME</a>
+    </div>
+
+    <script>
+        let boardCounter = 0;
+        const boardsContainer = document.getElementById('boards-container');
+        const addBoardBtn = document.getElementById('add-board-btn');
+        const downloadQuizBtn = document.getElementById('download-quiz-btn');
+        const quizForm = document.getElementById('quiz-form');
+        const errorMessageEl = document.getElementById('error-message');
+
+        function showError(message) {
+            errorMessageEl.textContent = message;
+            setTimeout(() => { errorMessageEl.textContent = '' }, 4000);
+        }
+
+        function updateBoardTotal(boardDiv) {
+            const pointsInputs = boardDiv.querySelectorAll('input[type="number"]');
+            let total = 0;
+            pointsInputs.forEach(input => {
+                total += parseInt(input.value) || 0;
+            });
+            const totalEl = boardDiv.querySelector('.points-total');
+            totalEl.textContent = `Total: ${total} / 100`;
+            totalEl.classList.toggle('valid', total === 100);
+            totalEl.classList.toggle('invalid', total !== 100);
+        }
+
+        function validateBoard(boardDiv, boardNumber) {
+            const answers = boardDiv.querySelectorAll('.answers-container > div');
+            if (answers.length === 0) {
+                return { isValid: false, message: `Board ${boardNumber} must have at least one answer.` };
+            }
+
+            const pointsInputs = boardDiv.querySelectorAll('input[type="number"]');
+            let total = 0;
+            for (const input of pointsInputs) {
+                const points = parseInt(input.value);
+                if (isNaN(points) || points <= 0) {
+                    return { isValid: false, message: `Board ${boardNumber} has an invalid score. Points must be positive numbers.` };
+                }
+                total += points;
+            }
+
+            if (total !== 100) {
+                return { isValid: false, message: `Board ${boardNumber} points must sum to 100, but is currently ${total}.` };
+            }
+
+            return { isValid: true, message: '' };
+        }
+
+        function addBoard() {
+            const boardId = boardCounter++;
+            const boardDiv = document.createElement('div');
+            boardDiv.className = 'board bg-gray-800 p-6 mb-6 border-2 border-gray-600 rounded-lg';
+            boardDiv.dataset.boardNumber = boardCounter;
+            boardDiv.innerHTML = `
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="font-teko text-4xl">Question Board ${boardCounter}</h2>
+                    <div class="flex items-center gap-4">
+                        <span class="points-total font-bold text-lg">Total: 0 / 100</span>
+                        <button type="button" class="text-red-500 hover:text-red-400 font-bold" onclick="this.closest('.board').remove()">REMOVE BOARD</button>
+                    </div>
+                </div>
+                <input type="text" name="board_${boardId}_title" required class="w-full p-2 mb-4 bg-gray-700 border border-gray-500" placeholder="Board Title (e.g., Name a Tekken Character)">
+                <div class="answers-container"></div>
+                <button type="button" class="add-answer-btn mt-4 font-teko text-2xl bg-indigo-600 hover:bg-indigo-500 px-6 py-1">ADD ANSWER</button>
+            `;
+            boardsContainer.appendChild(boardDiv);
+        }
+
+        boardsContainer.addEventListener('click', function(e) {
+            if (e.target.classList.contains('add-answer-btn')) {
+                const boardDiv = e.target.closest('.board');
+                const answersContainer = e.target.previousElementSibling;
+                const boardId = parseInt(boardDiv.querySelector('input[name*="title"]').name.split('_')[1]);
+                const answerId = answersContainer.children.length;
+
+                const answerDiv = document.createElement('div');
+                answerDiv.className = 'flex gap-4 items-center mb-2';
+                answerDiv.innerHTML = `
+                    <input type="text" name="board_${boardId}_answer_${answerId}_text" required class="flex-grow p-2 bg-gray-600 border border-gray-500" placeholder="Answer Text">
+                    <input type="number" name="board_${boardId}_answer_${answerId}_points" required class="w-24 p-2 bg-gray-600 border border-gray-500" placeholder="Points" min="1">
+                    <button type="button" class="text-red-500 hover:text-red-400 font-bold" onclick="this.parentElement.remove()">X</button>
+                `;
+                answersContainer.appendChild(answerDiv);
+            }
+        });
+
+        boardsContainer.addEventListener('input', function(e) {
+            if (e.target.matches('input[type="number"]')) {
+                updateBoardTotal(e.target.closest('.board'));
+            }
+        });
+
+        addBoardBtn.addEventListener('click', function() {
+            const allBoards = boardsContainer.querySelectorAll('.board');
+            if (allBoards.length > 0) {
+                const lastBoard = allBoards[allBoards.length - 1];
+                const validation = validateBoard(lastBoard, lastBoard.dataset.boardNumber);
+                if (!validation.isValid) {
+                    showError(validation.message);
+                    return;
+                }
+            }
+            addBoard();
+        });
+
+        downloadQuizBtn.addEventListener('click', function() {
+            const allBoards = boardsContainer.querySelectorAll('.board');
+            if (allBoards.length === 0) {
+                 showError("Cannot create an empty quiz. Please add at least one board.");
+                 return;
+            }
+            // Validate all boards before downloading
+            for (const board of allBoards) {
+                const validation = validateBoard(board, board.dataset.boardNumber);
+                if (!validation.isValid) {
+                    showError(validation.message);
+                    return;
+                }
+            }
+
+            const formData = new FormData(quizForm);
+            const quizTitle = formData.get('quiz_title') || 'Untitled Quiz';
+            
+            const quizData = [];
+            const boardsData = {};
+
+            for (let [key, value] of formData.entries()) {
+                if (key.startsWith('board_')) {
+                    const parts = key.split('_');
+                    const boardId = parts[1];
+                    if (!boardsData[boardId]) boardsData[boardId] = { answers: {} };
+                    if (parts.length === 3 && parts[2] === 'title') boardsData[boardId].title = value;
+                    else if (parts.length === 5) {
+                        const answerId = parts[3], field = parts[4];
+                        if (!boardsData[boardId].answers[answerId]) boardsData[boardId].answers[answerId] = {};
+                        boardsData[boardId].answers[answerId][field] = value;
+                    }
+                }
+            }
+
+            for (let boardId in boardsData) {
+                const board = boardsData[boardId];
+                if (board.title) {
+                    const newBoard = { title: board.title, answers: [] };
+                    for (let answerId in board.answers) {
+                        const answer = board.answers[answerId];
+                        if (answer.text && answer.points) {
+                            newBoard.answers.push({ text: answer.text, points: parseInt(answer.points) });
+                        }
+                    }
+                    if (newBoard.answers.length > 0) quizData.push(newBoard);
+                }
+            }
+            
+            const jsonString = JSON.stringify(quizData, null, 4);
+            const blob = new Blob([jsonString], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            let safeFilename = quizTitle.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+            a.download = `${safeFilename}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        });
+
+        addBoard();
+    </script>
+</body>
+</html>

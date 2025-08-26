@@ -1,0 +1,285 @@
+<!-- templates/game.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Combat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background: linear-gradient(100deg, #1e3a8a 0%, #111827 50%, #7f1d1d 100%); background-attachment: fixed; overflow-y: auto; }
+        .font-teko { font-family: 'Teko', sans-serif; }
+        .text-glow-blue { text-shadow: 0 0 8px rgba(96, 165, 250, 0.9), 0 0 20px rgba(96, 165, 250, 0.7); }
+        .text-glow-red { text-shadow: 0 0 8px rgba(248, 113, 113, 0.9), 0 0 20px rgba(248, 113, 113, 0.7); }
+        .text-glow-cyan { text-shadow: 0 0 8px rgba(56, 189, 248, 0.8), 0 0 20px rgba(56, 189, 248, 0.6); }
+        .answer-btn { clip-path: polygon(10% 0%, 100% 0%, 90% 100%, 0% 100%); transition: all 0.2s ease-in-out; }
+        .answer-btn:hover:not(:disabled) { transform: scale(1.05); background-color: #3730a3; }
+        .answer-btn.selected { border-color: #a5b4fc; background-color: #4f46e5; transform: scale(1.05); }
+        .answer-btn:disabled { background-color: #374151; border-color: #4b5563; cursor: not-allowed; opacity: 0.6; }
+        .answer-btn.awarded-blue { background-color: #1e40af; border-color: #3b82f6; }
+        .answer-btn.awarded-red { background-color: #991b1b; border-color: #ef4444; }
+        .health-bar-fill { transition: width 0.5s ease-in-out; }
+        .health-bar-container-red { direction: rtl; } /* Makes fill grow from the right */
+        .score-text { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; z-index: 10; font-weight: 700; font-size: 1.5rem; color: white; text-shadow: 0 0 5px black; cursor: pointer; }
+        #modal { background-color: rgba(13, 18, 30, 0.9); }
+        .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        #notification { position: fixed; bottom: -100px; left: 50%; transform: translateX(-50%); background-color: #22c55e; color: white; padding: 12px 24px; border-radius: 8px; z-index: 1000; opacity: 0; transition: all 0.5s ease-in-out; pointer-events: none; font-size: 1.1rem; font-weight: 600; }
+        #notification.error { background-color: #ef4444; }
+        #notification.show { opacity: 1; bottom: 30px; }
+    </style>
+</head>
+<body class="text-white p-4">
+    <div class="w-full max-w-7xl mx-auto pt-4 md:pt-8">
+        <header class="flex justify-between items-center mb-12 md:mb-24">
+            <div class="w-2/5">
+                <h2 id="team-blue-name" class="font-teko text-4xl md:text-6xl lg:text-7xl text-blue-300 text-glow-blue tracking-wider text-left uppercase"></h2>
+                <div class="relative bg-gray-700 h-12 md:h-14 w-full mt-1 border-2 border-blue-500" style="clip-path: polygon(0 0, 100% 0, 95% 100%, 0% 100%);">
+                    <div id="health-blue-fill" class="health-bar-fill h-full bg-gradient-to-r from-blue-400 to-blue-600" style="width: 0%;"></div>
+                    <span id="score-blue" class="score-text text-2xl md:text-3xl" data-team="blue">0</span>
+                </div>
+            </div>
+            <div class="font-teko text-7xl md:text-8xl lg:text-9xl text-sky-300 text-glow-cyan">VS</div>
+            <div class="w-2/5">
+                <h2 id="team-red-name" class="font-teko text-4xl md:text-6xl lg:text-7xl text-red-400 text-glow-red tracking-wider text-right uppercase"></h2>
+                 <div class="relative bg-gray-700 h-12 md:h-14 w-full mt-1 border-2 border-red-600 health-bar-container-red" style="clip-path: polygon(5% 0, 100% 0, 100% 100%, 0% 100%);">
+                    <div id="health-red-fill" class="health-bar-fill h-full bg-gradient-to-l from-red-500 to-red-700" style="width: 0%;"></div>
+                    <span id="score-red" class="score-text text-2xl md:text-3xl" data-team="red">0</span>
+                </div>
+            </div>
+        </header>
+        <main id="quiz-area" class="text-center">
+            <h3 id="board-title" class="text-3xl md:text-5xl font-semibold text-gray-200 mb-12"></h3>
+            <div id="answers-grid" class="flex flex-wrap justify-center items-stretch gap-6 max-w-6xl mx-auto"></div>
+            <div id="gm-controls" class="mt-10 flex justify-center gap-6 h-16 items-center"></div>
+            <div id="board-nav" class="mt-8 flex justify-between items-center max-w-md mx-auto">
+                <button id="prev-btn" class="nav-btn font-teko text-3xl bg-gray-600 hover:bg-gray-500 px-10 py-2 rounded-lg tracking-wider transition-colors">PREVIOUS</button>
+                <span id="board-counter" class="font-teko text-4xl"></span>
+                <button id="next-btn" class="nav-btn font-teko text-3xl bg-gray-600 hover:bg-gray-500 px-10 py-2 rounded-lg tracking-wider transition-colors">NEXT</button>
+            </div>
+            <a href="/load" class="inline-block mt-10 font-teko text-3xl text-gray-400 hover:text-white">&larr; CHANGE QUIZ</a>
+        </main>
+        <div id="modal" class="hidden fixed inset-0 items-center justify-center flex-col p-8 text-center">
+            <h2 id="modal-title" class="font-teko text-8xl mb-4">VICTORY</h2>
+            <p id="modal-text" class="text-2xl mb-8"></p>
+            <button id="restart-btn" class="font-teko text-3xl bg-indigo-600 hover:bg-indigo-500 px-12 py-3 rounded-lg tracking-wider transition-colors">PLAY AGAIN</button>
+        </div>
+    </div>
+    <div id="notification"></div>
+
+    <script>
+        // --- DATA LOADING ---
+        const quizJSON = localStorage.getItem('quizData');
+        const quizTitle = localStorage.getItem('quizTitle') || 'Quiz Combat';
+        const team1Name = localStorage.getItem('team1Name') || 'TEAM BLUE';
+        const team2Name = localStorage.getItem('team2Name') || 'TEAM RED';
+        
+        document.title = `Quiz Combat - ${quizTitle}`;
+        document.getElementById('team-blue-name').textContent = team1Name;
+        document.getElementById('team-red-name').textContent = team2Name;
+
+        if (!quizJSON) {
+            alert('No quiz data found! Please load a quiz first.');
+            window.location.href = '/load';
+        }
+        const gameBoards = JSON.parse(quizJSON);
+
+        // --- DOM Elements ---
+        const boardTitleEl = document.getElementById('board-title');
+        const answersGridEl = document.getElementById('answers-grid');
+        const gmControlsEl = document.getElementById('gm-controls');
+        const healthBlueFillEl = document.getElementById('health-blue-fill');
+        const healthRedFillEl = document.getElementById('health-red-fill');
+        const scoreBlueEl = document.getElementById('score-blue');
+        const scoreRedEl = document.getElementById('score-red');
+        const modalEl = document.getElementById('modal');
+        const modalTitleEl = document.getElementById('modal-title');
+        const modalTextEl = document.getElementById('modal-text');
+        const restartBtn = document.getElementById('restart-btn');
+        const quizAreaEl = document.getElementById('quiz-area');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const boardCounterEl = document.getElementById('board-counter');
+
+        // --- Game State ---
+        let scores = { blue: 0, red: 0 };
+        let selectedAnswer = null;
+        let totalPointsInGame = 0;
+        let currentBoardIndex = 0;
+        let awardedAnswersState = []; // Will store null, 'blue', or 'red'
+        let isAnswerLocked = false;
+
+        function startGame() {
+            scores = { blue: 0, red: 0 };
+            selectedAnswer = null;
+            currentBoardIndex = 0;
+            isAnswerLocked = false;
+            modalEl.classList.add('hidden');
+            quizAreaEl.classList.remove('hidden');
+            totalPointsInGame = gameBoards.reduce((total, board) => total + board.answers.reduce((sum, ans) => sum + ans.points, 0), 0);
+            if (totalPointsInGame === 0) totalPointsInGame = 1;
+            awardedAnswersState = gameBoards.map(board => board.answers.map(() => null));
+            loadBoard(currentBoardIndex);
+            updateUI();
+        }
+
+        function loadBoard(boardIndex) {
+            selectedAnswer = null;
+            isAnswerLocked = false;
+            const board = gameBoards[boardIndex];
+            answersGridEl.innerHTML = '';
+            gmControlsEl.innerHTML = '';
+            boardTitleEl.textContent = board.title;
+            board.answers.forEach((answer, index) => {
+                const button = document.createElement('button');
+                const awardedTo = awardedAnswersState[boardIndex][index];
+                
+                const buttonText = awardedTo ? `${answer.text} - ${answer.points} pts` : index + 1;
+                button.innerHTML = `<span class="font-teko text-4xl tracking-wider">${buttonText}</span>`;
+                
+                button.disabled = awardedTo !== null;
+                
+                button.className = 'answer-btn flex-grow bg-gray-800 border-2 border-gray-600 p-10 text-white w-full md:w-auto md:basis-[45%] lg:basis-[30%]';
+                if(awardedTo) button.classList.add(`awarded-${awardedTo}`);
+
+                button.dataset.index = index;
+                button.addEventListener('click', handleAnswerClick);
+                answersGridEl.appendChild(button);
+            });
+            updateNavButtons();
+        }
+
+        function handleAnswerClick(e) {
+            const clickedButton = e.currentTarget;
+            const answerIndex = parseInt(clickedButton.dataset.index);
+            const awardedTo = awardedAnswersState[currentBoardIndex][answerIndex];
+
+            if (isAnswerLocked && !clickedButton.classList.contains('selected')) {
+                showNotification("Please award the current answer before selecting another.", true);
+                return;
+            }
+
+            if (awardedTo) { // Reassignment logic
+                handleReassignment(answerIndex, awardedTo);
+                return;
+            }
+            
+            // Standard selection logic
+            document.querySelectorAll('.answer-btn.selected').forEach(btn => btn.classList.remove('selected'));
+            clickedButton.classList.add('selected');
+            isAnswerLocked = true;
+
+            const answerData = gameBoards[currentBoardIndex].answers[answerIndex];
+            clickedButton.querySelector('span').textContent = `${answerData.text} - ${answerData.points} pts`;
+            selectedAnswer = { button: clickedButton, points: answerData.points, index: answerIndex };
+            showAwardButtons();
+        }
+        
+        function handleReassignment(answerIndex, originalTeam) {
+            const newTeam = originalTeam === 'blue' ? 'red' : 'blue';
+            const points = gameBoards[currentBoardIndex].answers[answerIndex].points;
+
+            scores[originalTeam] -= points;
+            scores[newTeam] += points;
+            awardedAnswersState[currentBoardIndex][answerIndex] = newTeam;
+            
+            loadBoard(currentBoardIndex); // Reload to update button styles
+            updateUI();
+            showNotification(`Reassigned to ${newTeam === 'blue' ? team1Name : team2Name}`);
+        }
+
+        function showAwardButtons() {
+            gmControlsEl.innerHTML = `
+                <button onclick="awardPoints('blue')" class="font-teko text-3xl bg-blue-600 hover:bg-blue-500 px-10 py-2 rounded-lg tracking-wider transition-colors">AWARD TO ${team1Name}</button>
+                <button onclick="awardPoints('red')" class="font-teko text-3xl bg-red-600 hover:bg-red-500 px-10 py-2 rounded-lg tracking-wider transition-colors">AWARD TO ${team2Name}</button>
+            `;
+        }
+
+        function awardPoints(team) {
+            if (!selectedAnswer) return;
+            scores[team] += selectedAnswer.points;
+            awardedAnswersState[currentBoardIndex][selectedAnswer.index] = team;
+            
+            selectedAnswer.button.disabled = true;
+            selectedAnswer.button.classList.remove('selected');
+            selectedAnswer.button.classList.add(`awarded-${team}`);
+            
+            selectedAnswer = null;
+            isAnswerLocked = false;
+            gmControlsEl.innerHTML = '';
+            updateUI();
+            updateNavButtons();
+            
+            const allAwarded = awardedAnswersState.flat().every(Boolean);
+            if (allAwarded) { setTimeout(endGame, 1000); }
+        }
+        
+        function updateUI() {
+            scoreBlueEl.textContent = scores.blue;
+            scoreRedEl.textContent = scores.red;
+            const bluePercentage = (scores.blue / totalPointsInGame) * 100;
+            const redPercentage = (scores.red / totalPointsInGame) * 100;
+            healthBlueFillEl.style.width = `${Math.min(100, bluePercentage)}%`;
+            healthRedFillEl.style.width = `${Math.min(100, redPercentage)}%`;
+        }
+
+        function updateNavButtons() {
+            const isBoardComplete = awardedAnswersState[currentBoardIndex].every(state => state !== null);
+            prevBtn.disabled = currentBoardIndex === 0;
+            nextBtn.disabled = currentBoardIndex === gameBoards.length - 1 || !isBoardComplete;
+            boardCounterEl.textContent = `${currentBoardIndex + 1} / ${gameBoards.length}`;
+        }
+        
+        function showNotification(message, isError = false) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.classList.toggle('error', isError);
+            notification.classList.add('show');
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        function handleScoreEdit(e) {
+            const team = e.currentTarget.dataset.team;
+            const teamName = team === 'blue' ? team1Name : team2Name;
+            const currentScore = scores[team];
+            const newScoreStr = prompt(`Enter new score for ${teamName}:`, currentScore);
+            if (newScoreStr !== null) {
+                const newScore = parseInt(newScoreStr);
+                if (!isNaN(newScore) && newScore >= 0) {
+                    scores[team] = newScore;
+                    updateUI();
+                } else {
+                    showNotification("Invalid score. Please enter a non-negative number.", true);
+                }
+            }
+        }
+
+        function endGame() {
+            quizAreaEl.classList.add('hidden');
+            modalEl.classList.remove('hidden');
+            modalEl.classList.add('flex');
+            const winnerName = scores.blue > scores.red ? team1Name : team2Name;
+            const winnerTeam = scores.blue > scores.red ? 'blue' : 'red';
+
+            if (scores.blue > scores.red || scores.red > scores.blue) {
+                modalTitleEl.textContent = `${winnerName} WINS!`;
+                modalTitleEl.className = `font-teko text-8xl mb-4 text-${winnerTeam}-500 text-glow-${winnerTeam}`;
+            } else {
+                modalTitleEl.textContent = 'DRAW!';
+                modalTitleEl.className = 'font-teko text-8xl mb-4 text-sky-300 text-glow-cyan';
+            }
+            modalTextEl.textContent = `Final Score: ${scores.blue} to ${scores.red}`;
+        }
+
+        restartBtn.addEventListener('click', startGame);
+        prevBtn.addEventListener('click', () => { if (currentBoardIndex > 0) { currentBoardIndex--; loadBoard(currentBoardIndex); } });
+        nextBtn.addEventListener('click', () => { if (!nextBtn.disabled) { currentBoardIndex++; loadBoard(currentBoardIndex); } });
+        scoreBlueEl.addEventListener('dblclick', handleScoreEdit);
+        scoreRedEl.addEventListener('dblclick', handleScoreEdit);
+
+        startGame();
+    </script>
+</body>
+</html>

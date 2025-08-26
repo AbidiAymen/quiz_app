@@ -1,0 +1,86 @@
+<!-- templates/gm_view.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GM View</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Teko:wght@600&family=Inter&display=swap" rel="stylesheet">
+    <style>
+        body { background-color: #111827; font-family: 'Inter', sans-serif; }
+        .font-teko { font-family: 'Teko', sans-serif; }
+        #file-label { cursor: pointer; }
+    </style>
+</head>
+<body class="text-white p-8">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="font-teko text-7xl text-center text-yellow-400">GAME MASTER VIEW</h1>
+        
+        <div class="my-8 text-center">
+            <label id="file-label" for="quiz-file-input" class="inline-block font-teko text-3xl bg-gray-600 hover:bg-gray-500 px-10 py-2 rounded-lg tracking-wider transition-colors">
+                LOAD QUIZ FILE
+            </label>
+            <input type="file" id="quiz-file-input" class="hidden" accept=".json">
+            <p id="file-name" class="text-lg h-6 mt-4 text-gray-400"></p>
+        </div>
+
+        <div id="quiz-content" class="space-y-8">
+            <!-- Quiz content will be loaded here -->
+        </div>
+        <a href="/" class="inline-block mt-12 font-teko text-3xl text-gray-400 hover:text-white">&larr; BACK TO HOME</a>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('quiz-file-input');
+        const fileNameEl = document.getElementById('file-name');
+        const quizContentEl = document.getElementById('quiz-content');
+
+        fileInput.addEventListener('change', function(event) {
+            const file = event.target.files[0];
+            if (file && file.type === "application/json") {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const quizData = JSON.parse(e.target.result);
+                        fileNameEl.textContent = `Displaying: ${file.name}`;
+                        renderQuiz(quizData);
+                    } catch (error) {
+                        fileNameEl.textContent = "Error: Invalid JSON file.";
+                        quizContentEl.innerHTML = '';
+                    }
+                };
+                reader.readAsText(file);
+            } else {
+                fileNameEl.textContent = "Please select a valid .json file.";
+                quizContentEl.innerHTML = '';
+            }
+        });
+
+        function renderQuiz(quizData) {
+            quizContentEl.innerHTML = ''; // Clear previous content
+            quizData.forEach((board, index) => {
+                const boardDiv = document.createElement('div');
+                boardDiv.className = 'bg-gray-800 p-6 rounded-lg';
+                
+                const title = document.createElement('h2');
+                title.className = 'font-teko text-4xl text-sky-300 border-b-2 border-gray-600 pb-2 mb-4';
+                title.textContent = `Question ${index + 1}: ${board.title}`;
+                boardDiv.appendChild(title);
+
+                const answerList = document.createElement('ul');
+                answerList.className = 'list-disc list-inside space-y-2';
+                board.answers.forEach(answer => {
+                    const listItem = document.createElement('li');
+                    listItem.className = 'text-2xl';
+                    listItem.innerHTML = `${answer.text} - <span class="font-bold text-yellow-400">${answer.points} pts</span>`;
+                    answerList.appendChild(listItem);
+                });
+                boardDiv.appendChild(answerList);
+
+                quizContentEl.appendChild(boardDiv);
+            });
+        }
+    </script>
+</body>
+</html>

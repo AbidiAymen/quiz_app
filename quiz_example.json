@@ -1,0 +1,77 @@
+[
+    {
+        "title": "Which country is NOT a permanent member of the UN Security Council?",
+        "answers": [
+            {
+                "text": "United Kingdom",
+                "points": 20
+            },
+            {
+                "text": "Germany",
+                "points": 30
+            },
+            {
+                "text": "France",
+                "points": 20
+            },
+            {
+                "text": "China",
+                "points": 15
+            },
+            {
+                "text": "Russia",
+                "points": 15
+            }
+        ]
+    },
+    {
+        "title": "Name a member state of the G7 (Group of Seven).",
+        "answers": [
+            {
+                "text": "Canada",
+                "points": 25
+            },
+            {
+                "text": "Italy",
+                "points": 20
+            },
+            {
+                "text": "Japan",
+                "points": 20
+            },
+            {
+                "text": "United States",
+                "points": 15
+            },
+            {
+                "text": "Brazil",
+                "points": 10
+            },
+            {
+                "text": "India",
+                "points": 10
+            }
+        ]
+    },
+    {
+        "title": "The Strait of Hormuz is a critical chokepoint between which two bodies of water?",
+        "answers": [
+            {
+                "text": "Persian Gulf and Gulf of Oman",
+                "points": 40
+            },
+            {
+                "text": "Red Sea and Arabian Sea",
+                "points": 25
+            },
+            {
+                "text": "Mediterranean Sea and Atlantic",
+                "points": 20
+            },
+            {
+                "text": "Black Sea and Mediterranean",
+                "points": 15
+            }
+        ]
+    }
+]
